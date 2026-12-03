@@ -3,11 +3,6 @@ package agent
 import (
 	"context"
 	"errors"
-	"time"
-
-	"github.com/rs/zerolog"
-
-	"github.com/trollLemon/MPHarness/v2/internal/otlp"
 )
 
 // runOutcome is the single terminal state of a run. It is logged once, on the
@@ -71,32 +66,4 @@ type runTotals struct {
 	ReclaimedTokens  int64
 	ToolCalls        int
 	ToolFailures     int
-}
-
-func (a *Agent) logRunSummary(ctx context.Context, outcome runOutcome, elapsed time.Duration) {
-	var avgIterMS int64
-	if a.totals.Iterations > 0 {
-		avgIterMS = elapsed.Milliseconds() / int64(a.totals.Iterations)
-	}
-	fields := map[string]any{
-		"event":             eventRunSummary,
-		"outcome":           outcome,
-		"iterations":        a.totals.Iterations,
-		"compactions":       a.compactionsApplied,
-		"dur_ms":            elapsed.Milliseconds(),
-		"avg_iter_ms":       avgIterMS,
-		"prompt_tokens":     a.totals.PromptTokens,
-		"completion_tokens": a.totals.CompletionTokens,
-		"reclaimed_tokens":  a.totals.ReclaimedTokens,
-		"tool_calls":        a.totals.ToolCalls,
-		"tool_failures":     a.totals.ToolFailures,
-		"status":            a.finalRunStatus.CompletedStatus,
-		"reason":            a.finalRunStatus.Reason,
-	}
-	if a.krn != nil {
-		if window := a.krn.ModelConfig().ContextWindow(); window > 0 {
-			fields["ctx_window"] = window
-		}
-	}
-	otlp.LogEvent(ctx, a.log.With().Ctx(ctx).Logger(), zerolog.InfoLevel, "run summary", fields)
 }
